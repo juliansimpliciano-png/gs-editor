@@ -261,6 +261,25 @@
         </div>
       </div>
 
+      <!-- 3. Sincronizar entre PC e Celular -->
+      <div class="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2.5">
+        <span class="block text-xs font-bold text-slate-300">3. Copiar / Colar Config (PC ↔ Celular)</span>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btnExportConfig" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-100 cursor-pointer">
+            📤 Copiar Config
+          </button>
+          <button type="button" id="btnToggleImportConfig" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-100 cursor-pointer">
+            📥 Colar Config
+          </button>
+        </div>
+        <div id="boxImportConfig" class="hidden space-y-2 pt-1">
+          <textarea id="inputImportConfig" rows="3" placeholder="Cole aqui o texto copiado no PC..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 font-mono text-xs"></textarea>
+          <button type="button" id="btnApplyImportConfig" class="w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">
+            Aplicar Configuração
+          </button>
+        </div>
+      </div>
+
       <p class="text-[11px] text-slate-400 leading-relaxed">
         Depois de puxar seus projetos, basta alternar pelo menu do topo que o código real carrega sozinho.
       </p>
@@ -1108,7 +1127,61 @@
       });
     }
 
-    document.getElementById('btnDeployWebApp').addEventListener('click', deployToAppsScriptCloud);
+    document.getElementById('btnExportConfig').addEventListener('click', async () => {
+      const cid = getEffectiveClientId();
+      const payload = {
+        cid,
+        list: projects.map(pr => ({
+          id: pr.id,
+          name: pr.name,
+          scriptId: pr.scriptId || '',
+          clientId: pr.clientId || cid
+        }))
+      };
+      await copyTextFallback(JSON.stringify(payload));
+      showToast('📤 Configuração copiada! Cole no outro aparelho.');
+    });
+
+    document.getElementById('btnToggleImportConfig').addEventListener('click', () => {
+      document.getElementById('boxImportConfig').classList.toggle('hidden');
+    });
+
+    document.getElementById('btnApplyImportConfig').addEventListener('click', () => {
+      const raw = document.getElementById('inputImportConfig').value.trim();
+      if (!raw) return showToast('Cole o texto da configuração primeiro.');
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.list) || parsed.list.length === 0) {
+          return showToast('Configuração inválida.');
+        }
+        if (parsed.cid) {
+          globalClientId = parsed.cid;
+          try { localStorage.setItem('vitrine_gs_global_cid', globalClientId); } catch (e) {}
+        }
+        projects = parsed.list.map(item => ({
+          id: item.id || ('proj_' + Date.now()),
+          name: item.name || 'Projeto',
+          scriptId: item.scriptId || '',
+          clientId: item.clientId || globalClientId || '',
+          files: [{ name: 'Código.gs', type: 'SERVER_JS', source: '// Selecione ou reconecte para puxar o código real...\n' }]
+        }));
+        currentProjectIndex = 0;
+        projectFiles = projects[0].files;
+        persistDraft();
+        renderProjectSelector();
+        renderFileSelector();
+        editor.value = projectFiles[0].source;
+        refreshFunctionsList();
+        updateCursorStats();
+        document.getElementById('inputImportConfig').value = '';
+        document.getElementById('boxImportConfig').classList.add('hidden');
+        showToast(`📥 ${projects.length} projeto(s) importado(s)! Toque em um deles para abrir.`);
+      } catch (err) {
+        showToast('Erro ao ler configuração. Verifique se copiou tudo.');
+      }
+    });
+
+        document.getElementById('btnDeployWebApp').addEventListener('click', deployToAppsScriptCloud);
     document.getElementById('btnSaveCloudOrCopy').addEventListener('click', pushToAppsScriptCloud);
 
     const lineNumbers = document.getElementById('lineNumbers');
