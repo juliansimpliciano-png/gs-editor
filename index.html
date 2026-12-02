@@ -60,11 +60,17 @@
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btnQuickSync" class="px-2.5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 border border-emerald-700 text-xs font-bold text-white cursor-pointer" title="Carregar código real da nuvem">
+          ⬇ Puxar
+        </button>
         <button type="button" id="btnOpenCloud" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 cursor-pointer">
           ⚙ Projetos
         </button>
         <button type="button" id="btnSaveCloudOrCopy" class="px-3 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-extrabold cursor-pointer">
           Salvar
+        </button>
+        <button type="button" id="btnDeployWebApp" class="px-2.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer" title="Salvar, gerar nova versão e atualizar implantação">
+          🚀 Implantar
         </button>
       </div>
     </div>
@@ -254,12 +260,15 @@
         </button>
       </div>
 
-      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800">
+      <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800">
         <button type="button" id="btnCloudLoad" class="py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">
-          ⬇ Carregar do Script
+          ⬇ Carregar
         </button>
         <button type="button" id="btnCloudSave" class="py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-extrabold cursor-pointer">
-          ⬆ Salvar na Nuvem
+          ⬆ Salvar
+        </button>
+        <button type="button" id="btnCloudDeploy" class="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer">
+          🚀 Implantar
         </button>
       </div>
 
@@ -289,49 +298,9 @@
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 border border-slate-700 text-white px-4 py-3 rounded-2xl shadow-2xl text-xs font-bold"></div>
 
   <script>
-    const SAMPLE_GS = `// Código.gs — Vitrine da Esquerda (Exemplo inicial)
-function doGet(e) {
-  if (e && e.parameter && e.parameter.action === 'get_mural') {
-    return handleGetMural_();
-  }
-  return jsonOut_({ status: 'ok', app: 'Vitrine da Esquerda' });
-}
-
-function doPost(e) {
-  try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var mainSheet = ss.getSheetByName('Página1') || ss.getSheets()[0];
-    var contents = JSON.parse(e.postData.contents);
-    var data = contents;
-    var action = contents.action || 'save_business';
-
-    if (action === 'track_event') {
-      return handleTrackEvent_(ss, data);
-    }
-    if (action === 'unlock_mural') {
-      return handleUnlockMural_(ss, mainSheet, data);
-    }
-
-    return jsonOut_({ status: 'success' });
-  } catch (err) {
-    return jsonOut_({ status: 'error', message: String(err) });
-  }
-}
-
-function jsonOut_(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function handleTrackEvent_(ss, data) {
-  var sheet = ss.getSheetByName('Analytics_Eventos');
-  if (!sheet) {
-    sheet = ss.insertSheet('Analytics_Eventos');
-    sheet.appendRow(['Timestamp', 'Tipo_Evento', 'Alvo_ID', 'Alvo_Nome', 'Duracao_Segundos', 'Sessao_ID']);
-  }
-  sheet.appendRow([new Date().toISOString(), data.tipo || '', data.alvoId || '', data.alvoNome || '', Number(data.duracaoSegundos || 0), data.sessaoId || '']);
-  return jsonOut_({ status: 'success' });
-}
+    const SAMPLE_GS = `// Nenhum Script ID configurado neste projeto ainda.
+// Toque em "⚙ Projetos", cole o Script ID do seu Apps Script
+// e toque em "⬇ Carregar do Script" para puxar o código real.
 `;
 
     const editor = document.getElementById('codeEditor');
@@ -365,6 +334,11 @@ function handleTrackEvent_(ss, data) {
     let currentFontSize = 16;
     let pendingRemoveBounds = null;
     let accessToken = '';
+    try {
+      const tok = localStorage.getItem('vitrine_gs_token');
+      const exp = Number(localStorage.getItem('vitrine_gs_token_exp') || 0);
+      if (tok && Date.now() < exp) accessToken = tok;
+    } catch (e) {}
     let lastSearchIndex = 0;
 
     function showToast(msg) {
@@ -398,7 +372,7 @@ function handleTrackEvent_(ss, data) {
       updateCursorStats();
       try { localStorage.setItem('vitrine_gs_active_project', String(currentProjectIndex)); } catch (e) {}
       const cur = projects[currentProjectIndex];
-      if (cur && cur.scriptId && accessToken && !cur.syncedOnce) {
+      if (cur && cur.scriptId && accessToken) {
         loadProjectFromCloud(cur.scriptId, accessToken, false);
       }
     }
@@ -851,10 +825,14 @@ function handleTrackEvent_(ss, data) {
         try {
           const tokenClient = window.google.accounts.oauth2.initTokenClient({
             client_id: clientId,
-            scope: 'https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/drive.metadata.readonly',
+            scope: 'https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/script.deployments https://www.googleapis.com/auth/drive.metadata.readonly',
             callback: (resp) => {
               if (resp && resp.access_token) {
                 accessToken = resp.access_token;
+                try {
+                  localStorage.setItem('vitrine_gs_token', accessToken);
+                  localStorage.setItem('vitrine_gs_token_exp', String(Date.now() + 50 * 60 * 1000));
+                } catch (e) {}
                 onSuccess(accessToken);
               } else {
                 showToast('Falha na autenticação Google.');
@@ -944,6 +922,20 @@ function handleTrackEvent_(ss, data) {
       }
     }
 
+    document.getElementById('btnQuickSync').addEventListener('click', () => {
+      const cur = projects[currentProjectIndex];
+      const cid = cur.clientId || projects.find(pr => pr.clientId)?.clientId || '';
+      if (!cur.scriptId) {
+        document.getElementById('modalCloud').classList.remove('hidden');
+        return showToast('Cole o Script ID deste projeto para puxar o código.');
+      }
+      if (!cid) {
+        document.getElementById('modalCloud').classList.remove('hidden');
+        return showToast('Informe seu Google OAuth Client ID.');
+      }
+      ensureGoogleAuth(cid, (token) => loadProjectFromCloud(cur.scriptId, token, false));
+    });
+
     document.getElementById('btnCloudLoad').addEventListener('click', () => {
       const { sid, cid } = saveCloudConfig();
       if (!sid || !cid) return showToast('Preencha Script ID e Client ID.');
@@ -962,21 +954,38 @@ function handleTrackEvent_(ss, data) {
           const data = await res.json();
           if (data.files && data.files.length > 0) {
             let added = 0;
-            data.files.forEach(f => {
-              if (!projects.some(pr => pr.scriptId === f.id)) {
-                projects.push({
+            for (const f of data.files) {
+              let existing = projects.find(pr => pr.scriptId === f.id);
+              if (!existing) {
+                existing = {
                   id: 'proj_' + f.id,
                   name: f.name,
                   scriptId: f.id,
                   clientId: effectiveCid,
-                  files: [{ name: 'Código.gs', type: 'SERVER_JS', source: '// Clique em "Carregar do Script" para baixar os arquivos...\n' }]
-                });
+                  files: [{ name: 'Código.gs', type: 'SERVER_JS', source: '// Carregando...' }]
+                };
+                projects.push(existing);
                 added++;
               }
-            });
+              try {
+                const cRes = await fetch(`https://script.googleapis.com/v1/projects/${encodeURIComponent(f.id)}/content`, {
+                  headers: { Authorization: `Bearer ${token}` }
+                });
+                const cData = await cRes.json();
+                if (cData.files && cData.files.length > 0) {
+                  existing.files = cData.files;
+                  existing.syncedOnce = true;
+                }
+              } catch (e) {}
+            }
             persistDraft();
             renderProjectSelector();
-            showToast(added > 0 ? `${added} projeto(s) importado(s) da sua conta!` : 'Todos os projetos já estão na lista.');
+            projectFiles = projects[currentProjectIndex].files;
+            renderFileSelector();
+            editor.value = projectFiles[0]?.source || '';
+            refreshFunctionsList();
+            updateCursorStats();
+            showToast(added > 0 ? `${added} projeto(s) importado(s) com código real!` : 'Códigos atualizados da nuvem!');
           } else {
             showToast(data.error?.message || 'Nenhum projeto standalone encontrado no Drive.');
           }
@@ -1019,7 +1028,88 @@ function handleTrackEvent_(ss, data) {
       });
     }
 
-    document.getElementById('btnCloudSave').addEventListener('click', pushToAppsScriptCloud);
+    async function deployToAppsScriptCloud() {
+      const { sid, cid } = saveCloudConfig();
+      if (!sid || !cid) {
+        document.getElementById('modalCloud').classList.remove('hidden');
+        return showToast('Informe Script ID e Client ID para implantar.');
+      }
+      persistDraft();
+      // Força novo consentimento caso o token antigo ainda não tenha o escopo script.deployments
+      ensureGoogleAuth(cid, async (token) => {
+        try {
+          statusSubtitle.textContent = '1/3 Salvando código...';
+          const saveRes = await fetch(`https://script.googleapis.com/v1/projects/${encodeURIComponent(sid)}/content`, {
+            method: 'PUT',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ files: projectFiles })
+          });
+          const saveData = await saveRes.json();
+          if (!saveData.files) {
+            return showToast(saveData.error?.message || 'Erro ao salvar código.');
+          }
+
+          statusSubtitle.textContent = '2/3 Criando nova versão...';
+          const verRes = await fetch(`https://script.googleapis.com/v1/projects/${encodeURIComponent(sid)}/versions`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ description: 'Atualização via Editor GS Mobile' })
+          });
+          const verData = await verRes.json();
+          if (!verData.versionNumber) {
+            return showToast(verData.error?.message || 'Erro ao gerar nova versão.');
+          }
+
+          statusSubtitle.textContent = '3/3 Atualizando implantação...';
+          const listRes = await fetch(`https://script.googleapis.com/v1/projects/${encodeURIComponent(sid)}/deployments`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const listData = await listRes.json();
+          const deployments = listData.deployments || [];
+          const targetDep = deployments.find(d => d.deploymentConfig && d.deploymentConfig.versionNumber && !String(d.deploymentId).startsWith('AKfycb_HEAD'))
+            || deployments.find(d => d.deploymentConfig && d.deploymentConfig.versionNumber);
+
+          let depRes;
+          if (targetDep) {
+            depRes = await fetch(`https://script.googleapis.com/v1/projects/${encodeURIComponent(sid)}/deployments/${encodeURIComponent(targetDep.deploymentId)}`, {
+              method: 'PUT',
+              headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                deploymentConfig: {
+                  versionNumber: verData.versionNumber,
+                  manifestFileName: 'appsscript',
+                  description: 'Implantado via Editor GS Mobile (v' + verData.versionNumber + ')'
+                }
+              })
+            });
+          } else {
+            depRes = await fetch(`https://script.googleapis.com/v1/projects/${encodeURIComponent(sid)}/deployments`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                versionNumber: verData.versionNumber,
+                manifestFileName: 'appsscript',
+                description: 'Implantado via Editor GS Mobile (v' + verData.versionNumber + ')'
+              })
+            });
+          }
+          const depData = await depRes.json();
+          if (depData.deploymentId) {
+            statusSubtitle.textContent = `Implantado na v${verData.versionNumber}!`;
+            document.getElementById('modalCloud').classList.add('hidden');
+            showToast(`🚀 Implantado na versão ${verData.versionNumber} mantendo a mesma URL!`);
+          } else {
+            showToast(depData.error?.message || 'Versão criada, mas erro ao atualizar implantação.');
+          }
+        } catch (err) {
+          showToast('Erro de conexão durante a implantação.');
+        }
+      });
+    }
+
+    document.getElementById('btnDeployWebApp').addEventListener('click', deployToAppsScriptCloud);
+    document.getElementById('btnCloudDeploy').addEventListener('click', deployToAppsScriptCloud);
+        document.getElementById('btnCloudSave').addEventListener('click', pushToAppsScriptCloud);
     document.getElementById('btnSaveCloudOrCopy').addEventListener('click', pushToAppsScriptCloud);
 
     const lineNumbers = document.getElementById('lineNumbers');
