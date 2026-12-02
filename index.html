@@ -60,9 +60,6 @@
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" id="btnQuickSync" class="px-2.5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 border border-emerald-700 text-xs font-bold text-white cursor-pointer" title="Carregar código real da nuvem">
-          ⬇ Puxar
-        </button>
         <button type="button" id="btnOpenCloud" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 cursor-pointer">
           ⚙ Projetos
         </button>
@@ -223,61 +220,49 @@
     </div>
   </div>
 
-  <!-- MODAL: GERENCIAR PROJETOS & CONEXÃO NUVEM -->
+  <!-- MODAL: PROJETOS & CONEXÃO SIMPLIFICADA -->
   <div id="modalCloud" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#161b22] border border-slate-700 rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-white">Projetos &amp; Nuvem Apps Script</h2>
+        <h2 class="text-base font-bold text-white">Meus Projetos Apps Script</h2>
         <button type="button" id="btnCloseCloud" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold cursor-pointer">✕</button>
       </div>
 
-      <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
-        <span class="text-xs font-bold text-slate-300">Projeto selecionado acima</span>
-        <div class="flex gap-1.5">
-          <button type="button" id="btnNewProject" class="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold cursor-pointer">+ Novo Projeto</button>
-          <button type="button" id="btnDeleteProject" class="px-2.5 py-1.5 rounded-xl bg-rose-950 hover:bg-rose-900 border border-rose-800 text-rose-200 text-xs font-bold cursor-pointer">🗑</button>
-        </div>
-      </div>
-
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1">Nome do Projeto *</label>
-          <input type="text" id="inputProjectName" placeholder="Ex: Vitrine da Esquerda" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100">
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1">Script ID do Projeto (Nuvem)</label>
-          <input type="text" id="inputScriptId" placeholder="Ex: 1aBcDeFgHiJkLmNoPqRsTuVwXyZ..." class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100">
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1">Google OAuth Client ID (pode usar o mesmo)</label>
-          <input type="text" id="inputClientId" placeholder="Ex: 123456-abc.apps.googleusercontent.com" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100">
-        </div>
-
-        <button type="button" id="btnSaveProjectMeta" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold cursor-pointer">
-          Salvar dados deste projeto
+      <!-- 1. Conexão Global -->
+      <div class="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2.5">
+        <label class="block text-xs font-bold text-slate-300">1. Client ID do Google (configura 1 vez só)</label>
+        <input type="text" id="inputClientId" placeholder="Cole seu Client ID (...apps.googleusercontent.com)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
+        <button type="button" id="btnSyncDriveProjects" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">
+          🔄 Conectar &amp; Puxar Projetos do Google
         </button>
       </div>
 
-      <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800">
-        <button type="button" id="btnCloudLoad" class="py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">
-          ⬇ Carregar
-        </button>
-        <button type="button" id="btnCloudSave" class="py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-extrabold cursor-pointer">
-          ⬆ Salvar
-        </button>
-        <button type="button" id="btnCloudDeploy" class="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer">
-          🚀 Implantar
-        </button>
+      <!-- Lista Clicável de Projetos Puxados / Salvos -->
+      <div class="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-300">Projetos disponíveis (toque para abrir)</span>
+          <span id="modalProjCount" class="text-[11px] font-bold text-emerald-400">0</span>
+        </div>
+        <div id="modalProjectsList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
       </div>
 
-      <button type="button" id="btnSyncDriveProjects" class="w-full py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-extrabold cursor-pointer">
-        🔄 Buscar Projetos Já Criados na Minha Conta
-      </button>
+      <!-- 2. Adicionar ou Atualizar Script de Planilha -->
+      <div class="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2.5">
+        <label class="block text-xs font-bold text-slate-300">2. Adicionar / Puxar Script de Planilha (por Script ID)</label>
+        <input type="text" id="inputProjectName" placeholder="Nome (ex: Vitrine da Esquerda)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
+        <input type="text" id="inputScriptId" placeholder="Script ID (em Configurações do projeto)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
+        <div class="flex gap-2">
+          <button type="button" id="btnAddAndPullProject" class="flex-1 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold cursor-pointer">
+            + Salvar e Puxar Código
+          </button>
+          <button type="button" id="btnDeleteProject" class="px-3 py-2.5 rounded-xl bg-rose-950 hover:bg-rose-900 border border-rose-800 text-rose-200 text-xs font-bold cursor-pointer" title="Excluir projeto atual da lista">
+            🗑
+          </button>
+        </div>
+      </div>
 
       <p class="text-[11px] text-slate-400 leading-relaxed">
-        Ative a API em <em>script.google.com/home/usersettings</em>. O botão azul importa seus projetos standalone direto do Google Drive; para scripts presos a uma planilha, cole o Script ID uma única vez acima para alternar entre eles pelo menu do topo.
+        Depois de puxar seus projetos, basta alternar pelo menu do topo que o código real carrega sozinho.
       </p>
     </div>
   </div>
@@ -333,6 +318,8 @@
     let undoStack = [];
     let currentFontSize = 16;
     let pendingRemoveBounds = null;
+    let globalClientId = '';
+    try { globalClientId = localStorage.getItem('vitrine_gs_global_cid') || ''; } catch (e) {}
     let accessToken = '';
     try {
       const tok = localStorage.getItem('vitrine_gs_token');
@@ -355,8 +342,29 @@
       const cur = projects[currentProjectIndex];
       document.getElementById('inputProjectName').value = cur.name || '';
       document.getElementById('inputScriptId').value = cur.scriptId || '';
-      document.getElementById('inputClientId').value = cur.clientId || '';
-      statusSubtitle.textContent = cur.scriptId ? 'Script ID configurado • Sem zoom automático' : 'Modo Local • Sem zoom automático';
+      if (globalClientId) document.getElementById('inputClientId').value = globalClientId;
+      else if (cur.clientId) {
+        globalClientId = cur.clientId;
+        document.getElementById('inputClientId').value = globalClientId;
+      }
+      statusSubtitle.textContent = cur.scriptId ? 'Conectado ao Script ID • Sem zoom' : 'Sem Script ID • Toque em ⚙ Projetos';
+      const modalList = document.getElementById('modalProjectsList');
+      const modalCount = document.getElementById('modalProjCount');
+      if (modalList && modalCount) {
+        modalCount.textContent = String(projects.length);
+        modalList.innerHTML = projects.map((pr, idx) => {
+          const isCur = idx === currentProjectIndex;
+          return `<button type="button" data-pick-proj="${idx}" class="pick-proj-btn w-full text-left px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-between cursor-pointer ${isCur ? 'bg-red-900/40 border-red-700 text-white' : 'bg-slate-950 border-slate-800 text-slate-300 hover:bg-slate-800'}"><span class="truncate pr-2">${pr.name}</span><span class="text-[10px] shrink-0 ${pr.scriptId ? 'text-emerald-400' : 'text-slate-500'}">${pr.scriptId ? 'Nuvem' : 'Local'}</span></button>`;
+        }).join('');
+        modalList.querySelectorAll('.pick-proj-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-pick-proj'));
+            switchProject(idx);
+            // Mantém a lista aberta para o usuário escolher o projeto desejado na hora
+            showToast(`Projeto "${projects[idx].name}" aberto!`);
+          });
+        });
+      }
     }
 
     function switchProject(idx) {
@@ -372,8 +380,11 @@
       updateCursorStats();
       try { localStorage.setItem('vitrine_gs_active_project', String(currentProjectIndex)); } catch (e) {}
       const cur = projects[currentProjectIndex];
+      const cid = getEffectiveClientId();
       if (cur && cur.scriptId && accessToken) {
         loadProjectFromCloud(cur.scriptId, accessToken, false);
+      } else if (cur && cur.scriptId && cid && !cur.syncedOnce) {
+        ensureGoogleAuth(cid, (tok) => loadProjectFromCloud(cur.scriptId, tok, false));
       }
     }
 
@@ -856,10 +867,19 @@
       }
     }
 
+    function getEffectiveClientId() {
+      const typed = document.getElementById('inputClientId').value.trim();
+      if (typed) {
+        globalClientId = typed;
+        try { localStorage.setItem('vitrine_gs_global_cid', globalClientId); } catch (e) {}
+      }
+      return globalClientId || projects.find(pr => pr.clientId)?.clientId || '';
+    }
+
     function saveCloudConfig() {
       const name = document.getElementById('inputProjectName').value.trim() || projects[currentProjectIndex].name;
       const sid = document.getElementById('inputScriptId').value.trim();
-      const cid = document.getElementById('inputClientId').value.trim();
+      const cid = getEffectiveClientId();
       projects[currentProjectIndex].name = name;
       projects[currentProjectIndex].scriptId = sid;
       projects[currentProjectIndex].clientId = cid;
@@ -868,23 +888,42 @@
       return { sid, cid };
     }
 
-    document.getElementById('btnSaveProjectMeta').addEventListener('click', () => {
-      saveCloudConfig();
-      showToast('Dados do projeto salvos!');
-    });
+    document.getElementById('btnAddAndPullProject').addEventListener('click', () => {
+      const name = document.getElementById('inputProjectName').value.trim();
+      const sid = document.getElementById('inputScriptId').value.trim();
+      const cid = getEffectiveClientId();
+      if (!name || !sid) return showToast('Preencha o Nome e o Script ID.');
 
-    document.getElementById('btnNewProject').addEventListener('click', () => {
+      let idx = projects.findIndex(pr => pr.scriptId === sid);
+      if (idx === -1) {
+        if (!projects[currentProjectIndex].scriptId && projects[currentProjectIndex].name === 'Outro Projeto GS') {
+          idx = currentProjectIndex;
+          projects[idx].name = name;
+          projects[idx].scriptId = sid;
+          projects[idx].clientId = cid;
+        } else {
+          projects.push({
+            id: 'proj_' + Date.now(),
+            name,
+            scriptId: sid,
+            clientId: cid,
+            files: [{ name: 'Código.gs', type: 'SERVER_JS', source: '// Puxando código...' }]
+          });
+          idx = projects.length - 1;
+        }
+      } else {
+        projects[idx].name = name;
+        projects[idx].clientId = cid;
+      }
+
+      currentProjectIndex = idx;
+      projectFiles = projects[idx].files;
       persistDraft();
-      const sharedClientId = projects[currentProjectIndex]?.clientId || '';
-      projects.push({
-        id: 'proj_' + Date.now(),
-        name: 'Novo Projeto ' + (projects.length + 1),
-        scriptId: '',
-        clientId: sharedClientId,
-        files: [{ name: 'Código.gs', type: 'SERVER_JS', source: '// Novo projeto Apps Script\nfunction doGet(e) {\n  return ContentService.createTextOutput("OK");\n}\n' }]
-      });
-      switchProject(projects.length - 1);
-      showToast('Novo projeto criado! Edite o nome e Script ID.');
+      renderProjectSelector();
+      renderFileSelector();
+
+      if (!cid) return showToast('Projeto salvo! Informe o Client ID acima para puxar da nuvem.');
+      ensureGoogleAuth(cid, (tok) => loadProjectFromCloud(sid, tok, true));
     });
 
     document.getElementById('btnDeleteProject').addEventListener('click', () => {
@@ -895,63 +934,21 @@
       showToast(`Projeto "${removedName}" removido.`);
     });
 
-    async function loadProjectFromCloud(sid, token, closeModal = true) {
-      try {
-        const res = await fetch(`https://script.googleapis.com/v1/projects/${encodeURIComponent(sid)}/content`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const data = await res.json();
-        if (data.files && data.files.length > 0) {
-          projectFiles = data.files;
-          projects[currentProjectIndex].files = projectFiles;
-          projects[currentProjectIndex].syncedOnce = true;
-          currentFileIndex = 0;
-          renderFileSelector();
-          editor.value = projectFiles[0].source || '';
-          persistDraft();
-          refreshFunctionsList();
-          updateCursorStats();
-          statusSubtitle.textContent = 'Conectado ao Apps Script';
-          if (closeModal) document.getElementById('modalCloud').classList.add('hidden');
-          showToast(`Projeto "${projects[currentProjectIndex].name}" carregado!`);
-        } else {
-          showToast(data.error?.message || 'Erro ao ler projeto.');
-        }
-      } catch (e) {
-        showToast('Erro de conexão com a API do Apps Script.');
-      }
-    }
-
-    document.getElementById('btnQuickSync').addEventListener('click', () => {
-      const cur = projects[currentProjectIndex];
-      const cid = cur.clientId || projects.find(pr => pr.clientId)?.clientId || '';
-      if (!cur.scriptId) {
-        document.getElementById('modalCloud').classList.remove('hidden');
-        return showToast('Cole o Script ID deste projeto para puxar o código.');
-      }
-      if (!cid) {
-        document.getElementById('modalCloud').classList.remove('hidden');
-        return showToast('Informe seu Google OAuth Client ID.');
-      }
-      ensureGoogleAuth(cid, (token) => loadProjectFromCloud(cur.scriptId, token, false));
-    });
-
-    document.getElementById('btnCloudLoad').addEventListener('click', () => {
-      const { sid, cid } = saveCloudConfig();
-      if (!sid || !cid) return showToast('Preencha Script ID e Client ID.');
-      ensureGoogleAuth(cid, (token) => loadProjectFromCloud(sid, token, true));
-    });
-
     document.getElementById('btnSyncDriveProjects').addEventListener('click', () => {
-      const { cid } = saveCloudConfig();
-      const effectiveCid = cid || projects.find(pr => pr.clientId)?.clientId || '';
-      if (!effectiveCid) return showToast('Informe seu Google OAuth Client ID acima.');
-      ensureGoogleAuth(effectiveCid, async (token) => {
+      const cid = getEffectiveClientId();
+      if (!cid) return showToast('Cole seu Client ID do Google primeiro.');
+      ensureGoogleAuth(cid, async (token) => {
         try {
+          statusSubtitle.textContent = 'Buscando projetos no Google...';
           const q = encodeURIComponent("mimeType='application/vnd.google-apps.script' and trashed=false");
-          const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=30`;
-          const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+          const url = `https://script.googleapis.com/v1/processes?pageSize=1`; // dummy unused
+          const driveUrl = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=30`;
+          const res = await fetch(driveUrl, { headers: { Authorization: `Bearer ${token}` } });
           const data = await res.json();
+          if ((res.status === 401 || res.status === 403)) {
+            clearCachedToken();
+            return showToast(data.error?.message || 'Permissão negada ao Drive.');
+          }
           if (data.files && data.files.length > 0) {
             let added = 0;
             for (const f of data.files) {
@@ -961,7 +958,7 @@
                   id: 'proj_' + f.id,
                   name: f.name,
                   scriptId: f.id,
-                  clientId: effectiveCid,
+                  clientId: cid,
                   files: [{ name: 'Código.gs', type: 'SERVER_JS', source: '// Carregando...' }]
                 };
                 projects.push(existing);
@@ -978,6 +975,11 @@
                 }
               } catch (e) {}
             }
+            // Se o primeiro projeto ainda for o placeholder vazio, pula para o primeiro projeto real puxado
+            if (!projects[currentProjectIndex].scriptId) {
+              const firstReal = projects.findIndex(pr => pr.scriptId);
+              if (firstReal !== -1) currentProjectIndex = firstReal;
+            }
             persistDraft();
             renderProjectSelector();
             projectFiles = projects[currentProjectIndex].files;
@@ -985,9 +987,10 @@
             editor.value = projectFiles[0]?.source || '';
             refreshFunctionsList();
             updateCursorStats();
-            showToast(added > 0 ? `${added} projeto(s) importado(s) com código real!` : 'Códigos atualizados da nuvem!');
+            document.getElementById('modalCloud').classList.add('hidden');
+            showToast(added > 0 ? `${added} projeto(s) puxado(s) com código real!` : 'Projetos sincronizados!');
           } else {
-            showToast(data.error?.message || 'Nenhum projeto standalone encontrado no Drive.');
+            showToast(data.error?.message || 'Nenhum projeto avulso encontrado no Drive.');
           }
         } catch (err) {
           showToast('Erro ao buscar projetos no Google Drive.');
@@ -996,16 +999,18 @@
     });
 
     async function pushToAppsScriptCloud() {
-      const { sid, cid } = saveCloudConfig();
+      const sid = projects[currentProjectIndex]?.scriptId;
+      const cid = getEffectiveClientId();
       if (!sid || !cid) {
         persistDraft();
         await copyTextFallback(editor.value);
-        showToast('Rascunho salvo no aparelho e código copiado!');
+        showToast('Salvo no aparelho e copiado! (Configure o Script ID em ⚙ Projetos para salvar na nuvem)');
         return;
       }
       persistDraft();
       ensureGoogleAuth(cid, async (token) => {
         try {
+          statusSubtitle.textContent = 'Salvando na nuvem...';
           const res = await fetch(`https://script.googleapis.com/v1/projects/${encodeURIComponent(sid)}/content`, {
             method: 'PUT',
             headers: {
@@ -1017,10 +1022,11 @@
           const data = await res.json();
           if (data.files) {
             statusSubtitle.textContent = 'Salvo na nuvem agora';
-            document.getElementById('modalCloud').classList.add('hidden');
             showToast('Código salvo direto no Google Apps Script!');
           } else {
-            showToast(data.error?.message || 'Erro ao salvar na nuvem.');
+            const errMsg = data.error?.message || 'Erro ao salvar na nuvem.';
+            statusSubtitle.textContent = 'Erro: ' + errMsg;
+            showToast(errMsg);
           }
         } catch (e) {
           showToast('Erro de conexão ao salvar na nuvem.');
@@ -1029,13 +1035,13 @@
     }
 
     async function deployToAppsScriptCloud() {
-      const { sid, cid } = saveCloudConfig();
+      const sid = projects[currentProjectIndex]?.scriptId;
+      const cid = getEffectiveClientId();
       if (!sid || !cid) {
         document.getElementById('modalCloud').classList.remove('hidden');
-        return showToast('Informe Script ID e Client ID para implantar.');
+        return showToast('Informe Client ID e Script ID em ⚙ Projetos.');
       }
       persistDraft();
-      // Força novo consentimento caso o token antigo ainda não tenha o escopo script.deployments
       ensureGoogleAuth(cid, async (token) => {
         try {
           statusSubtitle.textContent = '1/3 Salvando código...';
@@ -1045,9 +1051,7 @@
             body: JSON.stringify({ files: projectFiles })
           });
           const saveData = await saveRes.json();
-          if (!saveData.files) {
-            return showToast(saveData.error?.message || 'Erro ao salvar código.');
-          }
+          if (!saveData.files) return showToast(saveData.error?.message || 'Erro ao salvar código.');
 
           statusSubtitle.textContent = '2/3 Criando nova versão...';
           const verRes = await fetch(`https://script.googleapis.com/v1/projects/${encodeURIComponent(sid)}/versions`, {
@@ -1056,9 +1060,7 @@
             body: JSON.stringify({ description: 'Atualização via Editor GS Mobile' })
           });
           const verData = await verRes.json();
-          if (!verData.versionNumber) {
-            return showToast(verData.error?.message || 'Erro ao gerar nova versão.');
-          }
+          if (!verData.versionNumber) return showToast(verData.error?.message || 'Erro ao gerar versão.');
 
           statusSubtitle.textContent = '3/3 Atualizando implantação...';
           const listRes = await fetch(`https://script.googleapis.com/v1/projects/${encodeURIComponent(sid)}/deployments`, {
@@ -1096,10 +1098,9 @@
           const depData = await depRes.json();
           if (depData.deploymentId) {
             statusSubtitle.textContent = `Implantado na v${verData.versionNumber}!`;
-            document.getElementById('modalCloud').classList.add('hidden');
             showToast(`🚀 Implantado na versão ${verData.versionNumber} mantendo a mesma URL!`);
           } else {
-            showToast(depData.error?.message || 'Versão criada, mas erro ao atualizar implantação.');
+            showToast(depData.error?.message || 'Erro ao atualizar implantação.');
           }
         } catch (err) {
           showToast('Erro de conexão durante a implantação.');
@@ -1108,8 +1109,6 @@
     }
 
     document.getElementById('btnDeployWebApp').addEventListener('click', deployToAppsScriptCloud);
-    document.getElementById('btnCloudDeploy').addEventListener('click', deployToAppsScriptCloud);
-        document.getElementById('btnCloudSave').addEventListener('click', pushToAppsScriptCloud);
     document.getElementById('btnSaveCloudOrCopy').addEventListener('click', pushToAppsScriptCloud);
 
     const lineNumbers = document.getElementById('lineNumbers');
